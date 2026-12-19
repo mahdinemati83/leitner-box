@@ -19,7 +19,8 @@
   "include": [
     "src/types/**/*.ts",
     "src/domain/**/*.ts",
-    "src/storage/**/*.ts",
+    "src/storage/schema.ts",
+    "src/storage/jsonTransfer.ts",
     "tests/**/*.ts"
   ]
 }

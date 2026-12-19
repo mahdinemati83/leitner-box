@@ -1,0 +1,74 @@
+:root {
+  /* Limited palette */
+  --color-bg: #f6f5f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #efede6;
+  --color-border: #dfdbd0;
+  --color-border-strong: #c8c2b4;
+
+  --color-text: #1c2430;
+  --color-text-muted: #5a6472;
+  --color-text-inverse: #ffffff;
+
+  --color-primary: #0f6b63;
+  --color-primary-hover: #0a524c;
+  --color-primary-soft: #e6f2f0;
+
+  --color-success: #16794b;
+  --color-success-soft: #e5f5ec;
+
+  --color-warning: #a86400;
+  --color-warning-soft: #fff4df;
+
+  --color-danger: #c0323a;
+  --color-danger-hover: #9e252c;
+  --color-danger-soft: #fdebed;
+
+  /* Box progression */
+  --box-1-bg: #fdebed;
+  --box-1-fg: #9c242b;
+  --box-2-bg: #fff2df;
+  --box-2-fg: #925700;
+  --box-3-bg: #e7f1fa;
+  --box-3-fg: #1d5c91;
+  --box-4-bg: #e5f4f1;
+  --box-4-fg: #0f635b;
+  --box-5-bg: #e5f5ec;
+  --box-5-fg: #166b43;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 2.5rem;
+  --space-8: 3.5rem;
+
+  /* Type scale */
+  --font-sans: 'Vazirmatn', 'IRANSansX', 'Segoe UI', Tahoma, Arial, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
+
+  /* Radii & shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(28, 36, 48, 0.05);
+  --shadow-md: 0 6px 20px rgba(28, 36, 48, 0.08);
+  --shadow-lg: 0 14px 36px rgba(28, 36, 48, 0.14);
+
+  /* Layout */
+  --container-max: 1040px;
+  --study-max: 680px;
+  --transition-fast: 150ms ease;
+  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}

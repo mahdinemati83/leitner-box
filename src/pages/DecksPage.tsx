@@ -5,8 +5,8 @@ import { DeckFormModal } from '../components/DeckFormModal.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { IconLayers, IconPen, IconPlay, IconPlus, IconTimer } from '../components/Icons.js';
 import { NoticeBanner } from '../components/NoticeBanner.js';
-import { getDueCards, getNearestNextReviewAt } from '../domain/leitner.js';
-import type { Deck, Flashcard, StudyMode, StudySession } from '../types/models.js';
+import { BOX_NUMBERS, getDueCards, getNearestNextReviewAt } from '../domain/leitner.js';
+import type { BoxNumber, Deck, Flashcard, StudyMode, StudySession } from '../types/models.js';
 import { formatDateTime, formatRelativeTimeFromNow } from '../utils/format.js';
 
 interface DecksPageProps {
@@ -115,93 +115,107 @@ export function DecksPage({
             const deckCards = cardsByDeck.get(deck.id) ?? [];
             const dueCards = getDueCards(deckCards, now);
             const nearestNext = dueCards.length === 0 ? getNearestNextReviewAt(deckCards, now) : null;
+            const boxCounts: Record<BoxNumber, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+            for (const card of deckCards) {
+              boxCounts[card.box] += 1;
+            }
 
             return (
-              <article
+              <div
                 key={deck.id}
-                className="deck-card"
+                className="deck-shell"
                 style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
               >
-                <div className="row-between">
-                  <h2 className="deck-card-title">{deck.name}</h2>
-                  <div className="row">
+                <div className="deck-box-tabs" aria-hidden="true">
+                  {BOX_NUMBERS.map((box) => (
+                    <span
+                      key={box}
+                      className={`deck-box-tab is-box-${box} ${boxCounts[box] > 0 ? 'has-cards' : ''}`}
+                    />
+                  ))}
+                </div>
+                <article className="deck-card">
+                  <div className="row-between">
+                    <h2 className="deck-card-title">{deck.name}</h2>
+                    <div className="row">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => setEditingDeck(deck)}
+                      >
+                        ویرایش
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger-outline btn-sm"
+                        onClick={() => setDeletingDeck(deck)}
+                      >
+                        حذف
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="deck-stats">
+                    <div className="stat-tile">
+                      <span className="stat-value">{deckCards.length}</span>
+                      <span className="stat-label">کل کارت‌ها</span>
+                    </div>
+                    <div className="stat-tile">
+                      <span className={`stat-value ${dueCards.length > 0 ? 'is-due' : ''}`}>
+                        {dueCards.length}
+                      </span>
+                      <span className="stat-label">آماده مرور</span>
+                    </div>
+                  </div>
+
+                  <BoxDistributionBar cards={deckCards} />
+
+                  {nearestNext !== null ? (
+                    <p className="field-hint">
+                      نزدیک‌ترین مرور بعدی: {formatRelativeTimeFromNow(nearestNext, now)} (
+                      {formatDateTime(nearestNext)})
+                    </p>
+                  ) : null}
+
+                  <div className="stack-sm">
+                    <div className="row">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => onStartStudy(deck.id, 'normal')}
+                      >
+                        <IconPlay size={13} />
+                        <span>مرور عادی</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-soft btn-sm"
+                        onClick={() => onStartStudy(deck.id, 'timed')}
+                      >
+                        <IconTimer size={14} />
+                        <span>زمان‌دار</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={deckCards.length === 0}
+                        onClick={() => onStartExam(deck.id)}
+                      >
+                        <IconPen size={13} />
+                        <span>آزمون نوشتاری</span>
+                      </button>
+                    </div>
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
-                      onClick={() => setEditingDeck(deck)}
+                      onClick={() => onOpenDeck(deck.id)}
                     >
-                      ویرایش
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger-outline btn-sm"
-                      onClick={() => setDeletingDeck(deck)}
-                    >
-                      حذف
+                      <IconLayers size={14} />
+                      <span>مدیریت فلش‌کارت‌ها ←</span>
                     </button>
                   </div>
-                </div>
-
-                <div className="deck-stats">
-                  <div className="stat-tile">
-                    <span className="stat-value">{deckCards.length}</span>
-                    <span className="stat-label">کل کارت‌ها</span>
-                  </div>
-                  <div className="stat-tile">
-                    <span className={`stat-value ${dueCards.length > 0 ? 'is-due' : ''}`}>
-                      {dueCards.length}
-                    </span>
-                    <span className="stat-label">آماده مرور</span>
-                  </div>
-                </div>
-
-                <BoxDistributionBar cards={deckCards} />
-
-                {nearestNext !== null ? (
-                  <p className="field-hint">
-                    نزدیک‌ترین مرور بعدی: {formatRelativeTimeFromNow(nearestNext, now)} (
-                    {formatDateTime(nearestNext)})
-                  </p>
-                ) : null}
-
-                <div className="stack-sm">
-                  <div className="row">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => onStartStudy(deck.id, 'normal')}
-                    >
-                      <IconPlay size={13} />
-                      <span>مرور عادی</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-soft btn-sm"
-                      onClick={() => onStartStudy(deck.id, 'timed')}
-                    >
-                      <IconTimer size={14} />
-                      <span>زمان‌دار</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={deckCards.length === 0}
-                      onClick={() => onStartExam(deck.id)}
-                    >
-                      <IconPen size={13} />
-                      <span>آزمون نوشتاری</span>
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => onOpenDeck(deck.id)}
-                  >
-                    <IconLayers size={14} />
-                    <span>مدیریت فلش‌کارت‌ها ←</span>
-                  </button>
-                </div>
-              </article>
+                </article>
+              </div>
             );
           })}
         </div>

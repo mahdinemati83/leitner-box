@@ -5,6 +5,7 @@ import { ClozeQuestionText } from '../components/ClozeQuestionText.js';
 import { ConfirmModal } from '../components/ConfirmModal.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { IconCheck, IconPlay, IconRotate, IconTimer, IconX } from '../components/Icons.js';
+import { LeitnerBoxesVisual } from '../components/LeitnerBoxesVisual.js';
 import { getDueCards, getNearestNextReviewAt } from '../domain/leitner.js';
 import {
   computeStudySummary,
@@ -403,6 +404,13 @@ export function StudySessionPage({
           </div>
         </div>
       ) : null}
+
+      <LeitnerBoxesVisual
+        remainingCount={Math.max(0, totalCards - answeredCount)}
+        answeredCount={answeredCount}
+        totalCount={totalCards}
+        lastOutcome={visibleFeedback}
+      />
 
       {visibleFeedback ? (
         <div style={{ textAlign: 'center' }}>

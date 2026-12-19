@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { BoxBadge } from '../components/BoxBadge.js';
 import { CardFormModal } from '../components/CardFormModal.js';
 import { ClozeFormModal } from '../components/ClozeFormModal.js';
+import { ClozeQuestionText } from '../components/ClozeQuestionText.js';
 import { ConfirmModal } from '../components/ConfirmModal.js';
 import { EmptyState } from '../components/EmptyState.js';
+import { IconPen, IconPlay, IconPlus, IconTimer } from '../components/Icons.js';
 import { getDueCards, isCardDue } from '../domain/leitner.js';
 import type {
   ClozeCard,
@@ -99,10 +101,12 @@ export function DeckCardsPage({
 
         <div className="header-actions">
           <button type="button" className="btn btn-primary" onClick={() => setCreatingNormal(true)}>
-            + کارت معمولی
+            <IconPlus size={15} />
+            <span>کارت معمولی</span>
           </button>
           <button type="button" className="btn btn-soft" onClick={() => setCreatingCloze(true)}>
-            + کارت جای‌خالی
+            <IconPlus size={15} />
+            <span>کارت جای‌خالی</span>
           </button>
         </div>
       </div>
@@ -114,21 +118,24 @@ export function DeckCardsPage({
             className="btn btn-primary btn-sm"
             onClick={() => onStartStudy(deck.id, 'normal')}
           >
-            شروع مطالعه عادی
+            <IconPlay size={13} />
+            <span>شروع مطالعه عادی</span>
           </button>
           <button
             type="button"
             className="btn btn-soft btn-sm"
             onClick={() => onStartStudy(deck.id, 'timed')}
           >
-            شروع مطالعه زمان‌دار
+            <IconTimer size={14} />
+            <span>شروع مطالعه زمان‌دار</span>
           </button>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => onStartExam(deck.id)}
           >
-            آزمون نوشتاری
+            <IconPen size={13} />
+            <span>آزمون نوشتاری</span>
           </button>
         </div>
       ) : null}
@@ -142,12 +149,16 @@ export function DeckCardsPage({
         />
       ) : (
         <div className="stack">
-          {deckCards.map((card) => {
+          {deckCards.map((card, index) => {
             const due = isCardDue(card, now);
             const parentNote = card.kind === 'cloze' ? notesById.get(card.clozeNoteId) : undefined;
 
             return (
-              <article key={card.id} className="card-item">
+              <article
+                key={card.id}
+                className={`card-item is-box-${card.box}`}
+                style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+              >
                 <div className="row-between">
                   <div className="row">
                     <BoxBadge box={card.box} />
@@ -203,7 +214,9 @@ export function DeckCardsPage({
                 <div className="card-item-qa">
                   <div className="qa-block">
                     <span className="qa-label">سوال</span>
-                    <p className="qa-text">{card.question}</p>
+                    <p className="qa-text">
+                      <ClozeQuestionText text={card.question} isCloze={card.kind === 'cloze'} />
+                    </p>
                   </div>
                   <div className="qa-block">
                     <span className="qa-label">پاسخ</span>

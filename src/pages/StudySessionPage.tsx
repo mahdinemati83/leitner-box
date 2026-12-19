@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BoxBadge } from '../components/BoxBadge.js';
+import { BoxProgressStepper } from '../components/BoxProgressStepper.js';
+import { ClozeQuestionText } from '../components/ClozeQuestionText.js';
 import { ConfirmModal } from '../components/ConfirmModal.js';
 import { EmptyState } from '../components/EmptyState.js';
+import { IconCheck, IconPlay, IconRotate, IconTimer, IconX } from '../components/Icons.js';
 import { getDueCards, getNearestNextReviewAt } from '../domain/leitner.js';
 import {
   computeStudySummary,
@@ -11,6 +14,7 @@ import {
 } from '../domain/study.js';
 import { useCardTimer } from '../hooks/useCardTimer.js';
 import type {
+  CardOutcome,
   Deck,
   Flashcard,
   StudyHistory,
@@ -18,6 +22,9 @@ import type {
   StudySession,
 } from '../types/models.js';
 import { formatDateTime, formatDuration, formatRelativeTimeFromNow } from '../utils/format.js';
+
+const TIMER_RING_RADIUS = 18;
+const TIMER_RING_CIRCUMFERENCE = 2 * Math.PI * TIMER_RING_RADIUS;
 
 interface StudySessionPageProps {
   readonly decks: readonly Deck[];
@@ -54,7 +61,27 @@ export function StudySessionPage({
 }: StudySessionPageProps): React.JSX.Element {
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [confirmEarlyFinish, setConfirmEarlyFinish] = useState(false);
+  const [visibleFeedback, setVisibleFeedback] = useState<CardOutcome | null>(null);
   const submittedTokenRef = useRef<string | null>(null);
+
+  const lastOutcome =
+    activeSession && activeSession.outcomes.length > 0
+      ? (activeSession.outcomes[activeSession.outcomes.length - 1] ?? null)
+      : null;
+
+  useEffect(() => {
+    if (!lastOutcome) {
+      setVisibleFeedback(null);
+      return;
+    }
+    setVisibleFeedback(lastOutcome);
+    const timeoutId = window.setTimeout(() => {
+      setVisibleFeedback((current) =>
+        current && current.answeredAt === lastOutcome.answeredAt ? null : current
+      );
+    }, 1800);
+    return () => window.clearTimeout(timeoutId);
+  }, [lastOutcome]);
 
   const cardsById = useMemo(() => {
     const map = new Map<string, Flashcard>();
@@ -240,7 +267,8 @@ export function StudySessionPage({
                       disabled={dueCards.length === 0}
                       onClick={() => onStartStudy(deck.id, 'normal')}
                     >
-                      مرور عادی
+                      <IconPlay size={13} />
+                      <span>مرور عادی</span>
                     </button>
                     <button
                       type="button"
@@ -248,7 +276,8 @@ export function StudySessionPage({
                       disabled={dueCards.length === 0}
                       onClick={() => onStartStudy(deck.id, 'timed')}
                     >
-                      زمان‌دار (۱۵ ثانیه)
+                      <IconTimer size={14} />
+                      <span>زمان‌دار (۱۵ ثانیه)</span>
                     </button>
                   </div>
                 </div>
@@ -348,9 +377,22 @@ export function StudySessionPage({
           aria-live={isWarning ? 'assertive' : 'polite'}
         >
           <div className="row-between">
-            <span className="field-label">
-              {isWarning ? 'هشدار: زمان رو به پایان است!' : 'زمان باقی‌مانده برای این کارت'}
-            </span>
+            <div className="row">
+              <svg className="timer-ring" viewBox="0 0 44 44" aria-hidden="true">
+                <circle className="timer-ring-bg" cx="22" cy="22" r={TIMER_RING_RADIUS} />
+                <circle
+                  className="timer-ring-fg"
+                  cx="22"
+                  cy="22"
+                  r={TIMER_RING_RADIUS}
+                  strokeDasharray={TIMER_RING_CIRCUMFERENCE}
+                  strokeDashoffset={TIMER_RING_CIRCUMFERENCE * (1 - timer.progressRatio)}
+                />
+              </svg>
+              <span className="field-label">
+                {isWarning ? 'هشدار: زمان رو به پایان است!' : 'زمان باقی‌مانده برای این کارت'}
+              </span>
+            </div>
             <span className="timer-value">{timer.remainingSeconds} ثانیه</span>
           </div>
           <div className="timer-track">
@@ -362,62 +404,111 @@ export function StudySessionPage({
         </div>
       ) : null}
 
-      <article className="study-card">
-        <div className="row-between">
-          <div className="row">
-            <BoxBadge box={currentCard.box} />
-            <span className="badge badge-neutral">
-              {currentCard.kind === 'cloze' ? 'کارت جای‌خالی' : 'کارت معمولی'}
+      {visibleFeedback ? (
+        <div style={{ textAlign: 'center' }}>
+          <span
+            key={visibleFeedback.answeredAt}
+            className={`feedback-toast ${visibleFeedback.isCorrect ? 'is-correct' : 'is-wrong'}`}
+            role="status"
+          >
+            {visibleFeedback.isCorrect ? <IconCheck size={16} /> : <IconX size={16} />}
+            <span>
+              {visibleFeedback.isTimeout
+                ? `زمان تمام شد — بازگشت به جعبه ${visibleFeedback.newBox}`
+                : visibleFeedback.previousBox === visibleFeedback.newBox
+                  ? visibleFeedback.isCorrect
+                    ? `درست! در جعبه ${visibleFeedback.newBox} باقی ماند`
+                    : `غلط! در جعبه ${visibleFeedback.newBox} باقی ماند`
+                  : `${visibleFeedback.isCorrect ? 'درست!' : 'غلط!'} جعبه ${visibleFeedback.previousBox} ← جعبه ${visibleFeedback.newBox}`}
             </span>
-          </div>
-          <span className="field-hint">
-            {currentCard.kind === 'cloze' ? `جای‌خالی: ${currentCard.blankKey}` : 'سوال و پاسخ'}
           </span>
         </div>
+      ) : null}
 
-        <div className="study-card-body">
-          <p className="study-prompt">{currentCard.question}</p>
-
-          {isAnswerRevealed ? (
-            <div className="study-answer-panel">
-              <span className="qa-label">پاسخ</span>
-              <p className="study-answer-text">{currentCard.answer}</p>
-              {currentCard.kind === 'cloze' ? (
-                <p className="field-hint" style={{ marginTop: '0.5rem' }}>
-                  جمله کامل: {currentCard.revealedText}
-                </p>
-              ) : null}
+      <div key={cardToken} className="study-card-stage">
+        <div className={`study-card-flipper ${isAnswerRevealed ? 'is-flipped' : ''}`}>
+          {/* Front Face: Question */}
+          <article className="study-face study-face-front" aria-hidden={isAnswerRevealed}>
+            <div className="row-between">
+              <div className="row">
+                <BoxBadge box={currentCard.box} />
+                <span className="badge badge-neutral">
+                  {currentCard.kind === 'cloze' ? 'کارت جای‌خالی' : 'کارت معمولی'}
+                </span>
+              </div>
+              <BoxProgressStepper currentBox={currentCard.box} />
             </div>
-          ) : null}
-        </div>
 
-        {!isAnswerRevealed ? (
-          <button
-            type="button"
-            className="btn btn-primary btn-lg"
-            onClick={() => setRevealedToken(cardToken)}
-          >
-            نمایش پاسخ
-          </button>
-        ) : (
-          <div className="study-actions">
+            <div
+              className="study-card-body study-card-body-clickable"
+              onClick={() => setRevealedToken(cardToken)}
+            >
+              <span className="qa-label">سوال</span>
+              <p className="study-prompt">
+                <ClozeQuestionText text={currentCard.question} isCloze={currentCard.kind === 'cloze'} />
+              </p>
+              <span className="flip-hint">
+                <IconRotate size={13} />
+                <span>برای دیدن پاسخ روی کارت یا دکمه زیر بزنید</span>
+              </span>
+            </div>
+
             <button
               type="button"
-              className="btn btn-success btn-lg"
-              onClick={() => submitAnswerOnce(cardToken, currentCard.id, true, false)}
+              className="btn btn-primary btn-lg"
+              onClick={() => setRevealedToken(cardToken)}
             >
-              بلد بودم
+              <IconRotate size={17} />
+              <span>نمایش پاسخ</span>
             </button>
-            <button
-              type="button"
-              className="btn btn-danger btn-lg"
-              onClick={() => submitAnswerOnce(cardToken, currentCard.id, false, false)}
-            >
-              بلد نبودم
-            </button>
-          </div>
-        )}
-      </article>
+          </article>
+
+          {/* Back Face: Answer & Rating */}
+          <article className="study-face study-face-back" aria-hidden={!isAnswerRevealed}>
+            <div className="row-between">
+              <div className="row">
+                <BoxBadge box={currentCard.box} />
+                <span className="badge badge-success">پاسخ</span>
+              </div>
+              <BoxProgressStepper currentBox={currentCard.box} />
+            </div>
+
+            <div className="study-card-body">
+              <p className="field-hint">
+                <ClozeQuestionText text={currentCard.question} isCloze={currentCard.kind === 'cloze'} />
+              </p>
+              <div className="study-answer-panel">
+                <span className="qa-label">پاسخ درست</span>
+                <p className="study-answer-text">{currentCard.answer}</p>
+                {currentCard.kind === 'cloze' ? (
+                  <p className="field-hint" style={{ marginTop: '0.5rem' }}>
+                    جمله کامل: {currentCard.revealedText}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="study-actions">
+              <button
+                type="button"
+                className="btn btn-success btn-lg"
+                onClick={() => submitAnswerOnce(cardToken, currentCard.id, true, false)}
+              >
+                <IconCheck size={18} />
+                <span>بلد بودم</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-lg"
+                onClick={() => submitAnswerOnce(cardToken, currentCard.id, false, false)}
+              >
+                <IconX size={18} />
+                <span>بلد نبودم</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
 
       {confirmEarlyFinish ? (
         <ConfirmModal

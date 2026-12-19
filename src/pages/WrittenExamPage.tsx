@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { ClozeQuestionText } from '../components/ClozeQuestionText.js';
 import { EmptyState } from '../components/EmptyState.js';
+import { IconCheck, IconX } from '../components/Icons.js';
 import {
   advanceWrittenExam,
   createWrittenExamSession,
@@ -184,7 +186,7 @@ export function WrittenExamPage({
         </div>
 
         <p className="study-prompt" style={{ textAlign: 'center' }}>
-          {currentCard.question}
+          <ClozeQuestionText text={currentCard.question} isCloze={currentCard.kind === 'cloze'} />
         </p>
 
         <form className="stack" onSubmit={handleCheck}>
@@ -209,7 +211,10 @@ export function WrittenExamPage({
               className={`notice ${evaluation.isCorrect ? 'notice-success' : 'notice-error'}`}
               style={{ marginBottom: 0, flexDirection: 'column' }}
             >
-              <strong>{evaluation.isCorrect ? 'پاسخ درست است!' : 'پاسخ نادرست است.'}</strong>
+              <strong className="row">
+                {evaluation.isCorrect ? <IconCheck size={17} /> : <IconX size={17} />}
+                <span>{evaluation.isCorrect ? 'پاسخ درست است!' : 'پاسخ نادرست است.'}</span>
+              </strong>
               <span>جواب درست: {evaluation.expectedAnswer}</span>
             </div>
           ) : null}

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { BoxDistributionBar } from '../components/BoxDistributionBar.js';
 import { ConfirmModal } from '../components/ConfirmModal.js';
 import { DeckFormModal } from '../components/DeckFormModal.js';
 import { EmptyState } from '../components/EmptyState.js';
+import { IconLayers, IconPen, IconPlay, IconPlus, IconTimer } from '../components/Icons.js';
 import { NoticeBanner } from '../components/NoticeBanner.js';
 import { getDueCards, getNearestNextReviewAt } from '../domain/leitner.js';
 import type { Deck, Flashcard, StudyMode, StudySession } from '../types/models.js';
@@ -67,7 +69,8 @@ export function DecksPage({
         </div>
         <div className="header-actions">
           <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            + مجموعه جدید
+            <IconPlus size={16} />
+            <span>مجموعه جدید</span>
           </button>
         </div>
       </div>
@@ -108,13 +111,17 @@ export function DecksPage({
         />
       ) : (
         <div className="deck-grid">
-          {decks.map((deck) => {
+          {decks.map((deck, index) => {
             const deckCards = cardsByDeck.get(deck.id) ?? [];
             const dueCards = getDueCards(deckCards, now);
             const nearestNext = dueCards.length === 0 ? getNearestNextReviewAt(deckCards, now) : null;
 
             return (
-              <article key={deck.id} className="deck-card">
+              <article
+                key={deck.id}
+                className="deck-card"
+                style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
+              >
                 <div className="row-between">
                   <h2 className="deck-card-title">{deck.name}</h2>
                   <div className="row">
@@ -148,6 +155,8 @@ export function DecksPage({
                   </div>
                 </div>
 
+                <BoxDistributionBar cards={deckCards} />
+
                 {nearestNext !== null ? (
                   <p className="field-hint">
                     نزدیک‌ترین مرور بعدی: {formatRelativeTimeFromNow(nearestNext, now)} (
@@ -162,14 +171,16 @@ export function DecksPage({
                       className="btn btn-primary btn-sm"
                       onClick={() => onStartStudy(deck.id, 'normal')}
                     >
-                      مرور عادی
+                      <IconPlay size={13} />
+                      <span>مرور عادی</span>
                     </button>
                     <button
                       type="button"
                       className="btn btn-soft btn-sm"
                       onClick={() => onStartStudy(deck.id, 'timed')}
                     >
-                      مرور زمان‌دار
+                      <IconTimer size={14} />
+                      <span>زمان‌دار</span>
                     </button>
                     <button
                       type="button"
@@ -177,7 +188,8 @@ export function DecksPage({
                       disabled={deckCards.length === 0}
                       onClick={() => onStartExam(deck.id)}
                     >
-                      آزمون نوشتاری
+                      <IconPen size={13} />
+                      <span>آزمون نوشتاری</span>
                     </button>
                   </div>
                   <button
@@ -185,7 +197,8 @@ export function DecksPage({
                     className="btn btn-ghost btn-sm"
                     onClick={() => onOpenDeck(deck.id)}
                   >
-                    مدیریت فلش‌کارت‌ها ←
+                    <IconLayers size={14} />
+                    <span>مدیریت فلش‌کارت‌ها ←</span>
                   </button>
                 </div>
               </article>

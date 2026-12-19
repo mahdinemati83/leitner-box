@@ -1,3 +1,5 @@
+import { IconCardsIllustration } from './Icons.js';
+
 interface EmptyStateProps {
   readonly title: string;
   readonly description: string;
@@ -13,6 +15,7 @@ export function EmptyState({
 }: EmptyStateProps): React.JSX.Element {
   return (
     <div className="empty-state">
+      <IconCardsIllustration />
       <h2 className="empty-state-title">{title}</h2>
       <p className="empty-state-text">{description}</p>
       {actionLabel && onAction ? (

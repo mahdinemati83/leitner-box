@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BoxBadge } from '../components/BoxBadge.js';
+import { ClozeQuestionText } from '../components/ClozeQuestionText.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { filterCards, isCardDue } from '../domain/leitner.js';
 import type { Deck, Flashcard, ReviewFilter } from '../types/models.js';
@@ -144,12 +145,16 @@ export function AllCardsPage({
         />
       ) : (
         <div className="stack">
-          {filteredCards.map((card) => {
+          {filteredCards.map((card, index) => {
             const due = isCardDue(card, now);
             const deckName = deckNamesById.get(card.deckId) ?? 'مجموعه نامشخص';
 
             return (
-              <article key={card.id} className="card-item">
+              <article
+                key={card.id}
+                className={`card-item is-box-${card.box}`}
+                style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+              >
                 <div className="row-between">
                   <div className="row">
                     <BoxBadge box={card.box} />
@@ -176,7 +181,9 @@ export function AllCardsPage({
                 <div className="card-item-qa">
                   <div className="qa-block">
                     <span className="qa-label">سوال</span>
-                    <p className="qa-text">{card.question}</p>
+                    <p className="qa-text">
+                      <ClozeQuestionText text={card.question} isCloze={card.kind === 'cloze'} />
+                    </p>
                   </div>
                   <div className="qa-block">
                     <span className="qa-label">پاسخ</span>
